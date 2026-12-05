@@ -1,0 +1,62 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Transform: AWS::Serverless-2016-10-31
+Description: Feedback Lens API for Amazon Comprehend sentiment and key phrase analysis.
+
+Parameters:
+  AllowedOrigin:
+    Type: String
+    Default: "*"
+    Description: Browser origin allowed to call the API. Set this to the deployed frontend origin.
+
+Globals:
+  Function:
+    Runtime: python3.12
+    Handler: src.handler.lambda_handler
+    CodeUri: .
+    Timeout: 29
+    MemorySize: 512
+    Environment:
+      Variables:
+        ALLOWED_ORIGIN: !Ref AllowedOrigin
+        MAX_COMMENTS: "250"
+
+Resources:
+  AnalysisApi:
+    Type: AWS::Serverless::HttpApi
+    Properties:
+      StageName: "$default"
+      CorsConfiguration:
+        AllowOrigins:
+          - !Ref AllowedOrigin
+        AllowHeaders:
+          - content-type
+        AllowMethods:
+          - OPTIONS
+          - POST
+      DefaultRouteSettings:
+        ThrottlingBurstLimit: 10
+        ThrottlingRateLimit: 5
+
+  AnalyzeCommentsFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Description: Validates and analyzes comment batches without storing comment data.
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action:
+                - comprehend:BatchDetectSentiment
+                - comprehend:BatchDetectKeyPhrases
+              Resource: "*"
+      Events:
+        AnalyzeComments:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref AnalysisApi
+            Path: /analyze
+            Method: POST
+
+Outputs:
+  AnalysisApiUrl:
+    Description: URL for the comment analysis endpoint.
+    Value: !Sub "https://${AnalysisApi}.execute-api.${AWS::Region}.amazonaws.com/analyze"

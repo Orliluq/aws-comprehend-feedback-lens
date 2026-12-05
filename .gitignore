@@ -1,0 +1,340 @@
+
+# ==========================================================
+# FEEDBACK LENS - AWS COMPREHEND
+# Next.js + TypeScript + Python + AWS Lambda + AWS SAM
+# ==========================================================
+
+
+# ----------------------------------------------------------
+# 1. ENVIRONMENT VARIABLES & SECRETS
+# ----------------------------------------------------------
+
+.env
+.env.*
+!.env.example
+!.env.template
+
+**/.env
+**/.env.*
+!**/.env.example
+!**/.env.template
+
+# Credentials and secret files
+secrets/
+**/secrets/
+*.secret
+*.secrets
+*.pem
+*.key
+*.p12
+*.pfx
+*.crt
+*.cer
+*.jks
+*.keystore
+
+# AWS credentials and local configuration
+.aws/
+.aws-sam/local/
+credentials
+credentials.*
+config.local
+
+
+# ----------------------------------------------------------
+# 2. NODE.JS & NEXT.JS
+# ----------------------------------------------------------
+
+node_modules/
+**/node_modules/
+
+.next/
+**/.next/
+
+out/
+**/out/
+
+dist/
+**/dist/
+
+build/
+**/build/
+
+.turbo/
+**/.turbo/
+
+.next-env.d.ts
+
+# npm / yarn / pnpm caches
+.npm/
+.yarn/cache/
+.yarn/unplugged/
+.pnpm-store/
+
+# Keep package manager lockfiles
+# package-lock.json
+# yarn.lock
+# pnpm-lock.yaml
+
+
+# ----------------------------------------------------------
+# 3. TYPESCRIPT & JAVASCRIPT
+# ----------------------------------------------------------
+
+*.tsbuildinfo
+
+.eslintcache
+.stylelintcache
+
+# Test coverage
+coverage/
+.nyc_output/
+**/coverage/
+
+
+# ----------------------------------------------------------
+# 4. PYTHON
+# ----------------------------------------------------------
+
+__pycache__/
+**/__pycache__/
+*.py[cod]
+*$py.class
+
+# Virtual environments
+.venv/
+venv/
+env/
+ENV/
+.python-version.local
+
+# Python packaging
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+pip-wheel-metadata/
+
+*.egg
+*.egg-info/
+.installed.cfg
+
+# Testing and coverage
+.pytest_cache/
+.coverage
+.coverage.*
+htmlcov/
+.tox/
+.nox/
+
+# Linters, formatters and type checkers
+.mypy_cache/
+.dmypy.json
+dmypy.json
+.ruff_cache/
+.pytype/
+.pyre/
+
+# Python environments
+.python-version
+
+
+# ----------------------------------------------------------
+# 5. AWS SAM & SERVERLESS
+# ----------------------------------------------------------
+
+.aws-sam/
+.sam/
+.sam-cache/
+
+# Lambda local artifacts
+sam-output/
+lambda-artifacts/
+**/.aws-sam/
+
+# Deployment packages
+*.zip
+*.war
+*.jar
+
+
+# ----------------------------------------------------------
+# 6. EXPERIMENTS & MACHINE LEARNING
+# ----------------------------------------------------------
+
+# Model artifacts
+models/
+checkpoints/
+artifacts/
+mlruns/
+wandb/
+mlartifacts/
+
+# Large serialized models and tensors
+*.pt
+*.pth
+*.onnx
+*.h5
+*.hdf5
+*.pkl
+*.pickle
+*.joblib
+*.safetensors
+
+# Notebooks
+.ipynb_checkpoints/
+**/.ipynb_checkpoints/
+
+# Local/private datasets containing sensitive information
+data/private/
+data/raw-private/
+experiments/dataset/private/
+experiments/dataset/local/
+
+# Temporary experiment outputs
+experiments/outputs/
+experiments/results/
+experiments/reports/generated/
+
+
+# ----------------------------------------------------------
+# 7. TESTING & DEVELOPMENT TOOLS
+# ----------------------------------------------------------
+
+# Playwright
+playwright-report/
+test-results/
+playwright/.cache/
+
+# Cypress
+cypress/videos/
+cypress/screenshots/
+
+# Storybook
+storybook-static/
+
+
+# ----------------------------------------------------------
+# 8. LOGS & TEMPORARY FILES
+# ----------------------------------------------------------
+
+*.log
+logs/
+log/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+*.tmp
+*.temp
+*.swp
+*.swo
+*.bak
+*.old
+*.orig
+*.rej
+*.pid
+*.seed
+*.pid.lock
+
+tmp/
+temp/
+.cache/
+.parcel-cache/
+
+
+# ----------------------------------------------------------
+# 9. OPERATING SYSTEM FILES
+# ----------------------------------------------------------
+
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+.Spotlight-V100/
+.Trashes/
+.fseventsd/
+
+# Windows
+Thumbs.db
+Thumbs.db:encryptable
+Desktop.ini
+$RECYCLE.BIN/
+
+# Linux
+*~
+.directory
+
+
+# ----------------------------------------------------------
+# 10. IDEs & EDITORS
+# ----------------------------------------------------------
+
+# Visual Studio Code
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+
+# JetBrains
+.idea/
+*.iml
+*.ipr
+*.iws
+
+# Vim
+*.swp
+*.swo
+
+# Sublime Text
+*.sublime-workspace
+
+# Cursor
+.cursor/
+
+
+# ----------------------------------------------------------
+# 11. INFRASTRUCTURE & LOCAL CLOUD TOOLS
+# ----------------------------------------------------------
+
+# Terraform local state
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+
+# CDK generated files
+cdk.out/
+
+# LocalStack
+.localstack/
+
+# Serverless Framework
+.serverless/
+
+
+# ----------------------------------------------------------
+# 12. GENERATED DOCUMENTATION & EXPORTS
+# ----------------------------------------------------------
+
+# Generated documentation
+site/
+public/generated/
+
+# Temporary exports
+exports/tmp/
+exports/private/
+
+# Local files uploaded during development
+uploads/tmp/
+uploads/private/
+

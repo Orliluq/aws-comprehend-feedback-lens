@@ -1,0 +1,9 @@
+id,language,text,expected
+es-01,es,"El servicio fue excelente y recibi mi pedido rapido.",POSITIVE
+es-02,es,"La atencion fue terrible y nadie resolvio mi problema.",NEGATIVE
+es-03,es,"El paquete llego el martes por la tarde.",NEUTRAL
+es-04,es,"Me gusto mucho el producto, aunque el envio fue decepcionante.",MIXED
+en-01,en,"The support team was kind and solved everything quickly.",POSITIVE
+en-02,en,"The product broke after one day and the refund was refused.",NEGATIVE
+en-03,en,"My order arrived on Tuesday afternoon.",NEUTRAL
+en-04,en,"I love the design, but the battery life is awful.",MIXED
