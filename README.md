@@ -831,21 +831,45 @@ Para conocer los detalles de seguridad y costos, revisa:
 
 ## 🗺️ Roadmap
 
-- [x] Dashboard para analizar comentarios.
+### ✅ Implementado
+
+- [x] Dashboard interactivo para visualizar resultados.
 - [x] Análisis de sentimientos con Amazon Comprehend.
-- [x] Extracción de frases clave.
+- [x] Extracción de frases clave (*Key Phrases*).
 - [x] Soporte para inglés, español y portugués.
-- [x] Procesamiento batch.
-- [x] Validación de comentarios y archivos CSV.
-- [x] API serverless con AWS SAM.
-- [x] Autenticación con Amazon Cognito.
-- [x] Validación JWT en API Gateway.
-- [x] CORS restringido al origen del frontend.
-- [x] Frontend desplegado en AWS Amplify Hosting.
-- [ ] Métricas de uso y alertas de costos.
-- [ ] Ampliar la evaluación con datasets etiquetados por personas.
-- [ ] Automatizar pruebas y despliegues con CI/CD.
-- [ ] Evolucionar los insights para facilitar la interpretación de comentarios.
+- [x] Procesamiento de comentarios por lotes.
+- [x] Validación de archivos CSV y contenido.
+- [x] Backend serverless con AWS Lambda.
+- [x] API REST con Amazon API Gateway.
+- [x] Autenticación y gestión de usuarios con Amazon Cognito.
+- [x] Validación de tokens JWT.
+- [x] Configuración CORS para el frontend.
+- [x] Infraestructura como código con AWS SAM.
+- [x] Despliegue del frontend con AWS Amplify Hosting.
+- [x] Pruebas unitarias del backend y validaciones del frontend.
+
+### 🚧 Próximas mejoras
+
+- [ ] **Observabilidad:** incorporar métricas de uso, monitoreo y dashboards con Amazon CloudWatch.
+- [ ] **Control de costos:** configurar AWS Budgets y alertas de consumo.
+- [ ] **Evaluación de modelos:** ampliar los experimentos con datasets etiquetados por personas y métricas de calidad.
+- [ ] **Calidad del análisis:** evaluar el rendimiento por idioma y detectar oportunidades de mejora.
+- [ ] **CI/CD:** automatizar pruebas, validaciones y despliegues mediante GitHub Actions o integración nativa con AWS.
+- [ ] **Insights inteligentes:** evolucionar desde la clasificación de sentimientos hacia explicaciones y patrones que ayuden a interpretar los comentarios.
+- [ ] **Análisis de tendencias:** identificar temas recurrentes y cambios en la percepción de los clientes.
+- [ ] **Persistencia opcional:** explorar almacenamiento de resultados e históricos de análisis.
+- [ ] **Experiencia multiusuario:** incorporar espacios de trabajo y separación de información entre usuarios.
+- [ ] **Escalabilidad:** evaluar estrategias de procesamiento asíncrono para volúmenes mayores de comentarios.
+
+### 💡 Visión a futuro
+
+Convertir Feedback Lens en una herramienta que no solo responda:
+
+**¿Qué sienten nuestros clientes?**
+
+Sino que también ayude a descubrir:
+
+**¿Por qué lo sienten y qué podemos aprender de ello?**
 
 ---
 
