@@ -1,3 +1,6 @@
+
+import { fetchAuthSession } from "aws-amplify/auth";
+
 import type {
   AnalysisResponse,
   AnalysisResult,
@@ -9,6 +12,7 @@ import type {
 } from "@/types/analysis";
 
 const SENTIMENTS: Sentiment[] = ["POSITIVE", "NEGATIVE", "NEUTRAL", "MIXED"];
+
 const SCORE_KEYS: (keyof SentimentScores)[] = [
   "Positive",
   "Negative",
@@ -20,26 +24,39 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
+function isSentimentScores(value: unknown): value is SentimentScores {
+  if (!isRecord(value)) {
+    return false;
+  }
+
+  return SCORE_KEYS.every((key) => {
+    const score = value[key];
+    return typeof score === "number" && Number.isFinite(score);
+  });
+}
+
 function isAnalysisResult(value: unknown): value is AnalysisResult {
   if (!isRecord(value) || typeof value.text !== "string") {
     return false;
   }
+
   if (!SENTIMENTS.includes(value.sentiment as Sentiment)) {
     return false;
   }
+
+  if (value.id !== undefined && typeof value.id !== "string") {
+    return false;
+  }
+
   if (
-    value.id !== undefined &&
-    typeof value.id !== "string"
+    !isSentimentScores(value.sentimentScore) ||
+    !Array.isArray(value.keyPhrases)
   ) {
     return false;
   }
-  if (!isRecord(value.sentimentScore) || !Array.isArray(value.keyPhrases)) {
-    return false;
-  }
-  return (
-    SCORE_KEYS.every(
-      (key) => typeof value.sentimentScore?.[key] === "number"
-    ) && value.keyPhrases.every((phrase) => typeof phrase === "string")
+
+  return value.keyPhrases.every(
+    (phrase) => typeof phrase === "string"
   );
 }
 
@@ -59,8 +76,11 @@ function parseAnalysisResponse(value: unknown): AnalysisResponse {
     !value.results.every(isAnalysisResult) ||
     !isAnalysisSummary(value.summary)
   ) {
-    throw new Error("La API devolvio una respuesta con un formato inesperado.");
+    throw new Error(
+      "La API devolvió una respuesta con un formato inesperado."
+    );
   }
+
   return {
     results: value.results,
     summary: value.summary,
@@ -72,30 +92,46 @@ export async function analyzeComments(
   comments: CommentInput[]
 ): Promise<AnalysisResponse> {
   const apiUrl = process.env.NEXT_PUBLIC_API_URL?.trim().replace(/\/+$/, "");
+
   if (!apiUrl) {
     throw new Error(
       "Falta NEXT_PUBLIC_API_URL. Configura la URL de la API en frontend/.env.local."
     );
   }
 
+  // Retrieve the authenticated user's Cognito access token.
+  const session = await fetchAuthSession();
+  const accessToken = session.tokens?.accessToken?.toString();
+
+  if (!accessToken) {
+    throw new Error(
+      "Tu sesión no está activa. Inicia sesión nuevamente."
+    );
+  }
+
   const response = await fetch(`${apiUrl}/analyze`, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${accessToken}`,
+    },
     body: JSON.stringify({ languageCode, comments }),
   });
 
   let payload: unknown;
+
   try {
     payload = await response.json();
   } catch {
-    throw new Error("La API devolvio una respuesta que no es JSON valido.");
+    throw new Error("La API devolvió una respuesta que no es JSON válido.");
   }
 
   if (!response.ok) {
     const message =
       isRecord(payload) && typeof payload.error === "string"
         ? payload.error
-        : `La solicitud fallo (HTTP ${response.status}).`;
+        : `La solicitud falló (HTTP ${response.status}).`;
+
     throw new Error(message);
   }
 

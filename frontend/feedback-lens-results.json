@@ -1,0 +1,99 @@
+{
+  "results": [
+    {
+      "text": "El servicio fue excelente y recibi mi pedido rapido.",
+      "sentiment": "POSITIVE",
+      "sentimentScore": {
+        "Positive": 0.999822199344635,
+        "Negative": 0.000027471229259390384,
+        "Neutral": 0.00010576805652817711,
+        "Mixed": 0.000044695709220832214
+      },
+      "keyPhrases": [
+        "El servicio",
+        "recibi mi pedido rapido"
+      ],
+      "id": "1"
+    },
+    {
+      "text": "La atencion al cliente fue terrible y nadie resolvio mi problema.",
+      "sentiment": "NEGATIVE",
+      "sentimentScore": {
+        "Positive": 0.0008440890233032405,
+        "Negative": 0.995270311832428,
+        "Neutral": 0.0007900617783889174,
+        "Mixed": 0.0030955274123698473
+      },
+      "keyPhrases": [
+        "La atencion",
+        "cliente",
+        "mi problema"
+      ],
+      "id": "2"
+    },
+    {
+      "text": "El producto llego en buenas condiciones.",
+      "sentiment": "POSITIVE",
+      "sentimentScore": {
+        "Positive": 0.9996590614318848,
+        "Negative": 0.00006888860662002116,
+        "Neutral": 0.00025900264154188335,
+        "Mixed": 0.000013111895896145143
+      },
+      "keyPhrases": [
+        "El producto",
+        "buenas condiciones"
+      ],
+      "id": "3"
+    },
+    {
+      "text": "Me encanta la calidad, pero el envio tardo demasiado.",
+      "sentiment": "MIXED",
+      "sentimentScore": {
+        "Positive": 0.013511084951460361,
+        "Negative": 0.00231110374443233,
+        "Neutral": 0.00022195260680746287,
+        "Mixed": 0.9839559197425842
+      },
+      "keyPhrases": [
+        "la calidad",
+        "el envio"
+      ],
+      "id": "4"
+    },
+    {
+      "text": "No volveria a comprar aqui.",
+      "sentiment": "NEGATIVE",
+      "sentimentScore": {
+        "Positive": 0.00008607989002484828,
+        "Negative": 0.9997106194496155,
+        "Neutral": 0.0001928089914144948,
+        "Mixed": 0.000010502390068722889
+      },
+      "keyPhrases": [],
+      "id": "5"
+    },
+    {
+      "text": "El precio y la calidad me parecieron adecuados.",
+      "sentiment": "POSITIVE",
+      "sentimentScore": {
+        "Positive": 0.9947696328163147,
+        "Negative": 0.0018413105281069875,
+        "Neutral": 0.00020639228750951588,
+        "Mixed": 0.0031827236525714397
+      },
+      "keyPhrases": [
+        "El precio",
+        "la calidad"
+      ],
+      "id": "6"
+    }
+  ],
+  "summary": {
+    "total": 6,
+    "positive": 3,
+    "negative": 2,
+    "neutral": 0,
+    "mixed": 1
+  }
+}

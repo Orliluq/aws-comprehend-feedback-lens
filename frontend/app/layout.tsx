@@ -1,4 +1,6 @@
+
 import type { Metadata } from "next";
+import { AuthGate } from "@/components/auth/AuthGate";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -14,7 +16,10 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="es">
-      <body>{children}</body>
+      <body>
+        <AuthGate>{children}</AuthGate>
+      </body>
     </html>
   );
 }
+

@@ -1,0 +1,7 @@
+﻿id,comment,sentiment,positive,negative,neutral,mixed,key_phrases
+"1","El servicio fue excelente y recibi mi pedido rapido.","POSITIVE","0.999822199344635","0.000027471229259390384","0.00010576805652817711","0.000044695709220832214","El servicio; recibi mi pedido rapido"
+"2","La atencion al cliente fue terrible y nadie resolvio mi problema.","NEGATIVE","0.0008440890233032405","0.995270311832428","0.0007900617783889174","0.0030955274123698473","La atencion; cliente; mi problema"
+"3","El producto llego en buenas condiciones.","POSITIVE","0.9996590614318848","0.00006888860662002116","0.00025900264154188335","0.000013111895896145143","El producto; buenas condiciones"
+"4","Me encanta la calidad, pero el envio tardo demasiado.","MIXED","0.013511084951460361","0.00231110374443233","0.00022195260680746287","0.9839559197425842","la calidad; el envio"
+"5","No volveria a comprar aqui.","NEGATIVE","0.00008607989002484828","0.9997106194496155","0.0001928089914144948","0.000010502390068722889",""
+"6","El precio y la calidad me parecieron adecuados.","POSITIVE","0.9947696328163147","0.0018413105281069875","0.00020639228750951588","0.0031827236525714397","El precio; la calidad"

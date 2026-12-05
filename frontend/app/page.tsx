@@ -16,11 +16,7 @@ import type {
   LanguageCode,
   SentimentFilter,
 } from "@/types/analysis";
-
-const emptyAnalysis: AnalysisResponse = {
-  results: [],
-  summary: { total: 0, positive: 0, negative: 0, neutral: 0, mixed: 0 },
-};
+import Link from "next/link";
 
 function downloadFile(filename: string, contents: string, mimeType: string) {
   const blob = new Blob([contents], { type: `${mimeType};charset=utf-8` });
@@ -127,19 +123,17 @@ export default function HomePage() {
     );
   }
 
-  const currentAnalysis = analysis ?? emptyAnalysis;
-
   return (
     <main>
       <header className="topbar">
-        <a className="brand" href="/" aria-label="Feedback Lens, inicio">
+        <Link className="brand" href="/" aria-label="Feedback Lens, inicio">
           <span className="brand__mark" aria-hidden="true">
             <span />
             <span />
             <span />
           </span>
           <span>feedback<span className="brand__light">lens</span></span>
-        </a>
+        </Link>
         <span className="topbar__tag">
           <span className="topbar__status" />
           Amazon Comprehend
