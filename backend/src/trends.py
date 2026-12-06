@@ -13,6 +13,15 @@ logger = logging.getLogger(__name__)
 logger.setLevel(logging.INFO)
 
 
+def _phrase_text(phrase: Any) -> str:
+    """Key phrases come from map_results as plain strings; accept legacy {"text": ...} objects too."""
+    if isinstance(phrase, str):
+        return phrase
+    if isinstance(phrase, dict):
+        return str(phrase.get("text", ""))
+    return ""
+
+
 def analyze_trends(comments_with_results: list[dict[str, Any]], time_window_hours: int = 24) -> dict[str, Any]:
     """
     Analyze trends in customer feedback.
@@ -119,7 +128,7 @@ def _identify_emerging_themes(comments: list[dict[str, Any]], min_frequency: int
         sentiment = item.get("sentiment", "UNKNOWN")
 
         for phrase_obj in key_phrases:
-            phrase = phrase_obj.get("text", "")
+            phrase = _phrase_text(phrase_obj)
             if not phrase:
                 continue
 
@@ -164,7 +173,7 @@ def _detect_shifting_perception(comments: list[dict[str, Any]]) -> list[dict[str
         timestamp = item.get("timestamp", "")
 
         for phrase_obj in key_phrases:
-            phrase = phrase_obj.get("text", "")
+            phrase = _phrase_text(phrase_obj)
             if not phrase:
                 continue
 
