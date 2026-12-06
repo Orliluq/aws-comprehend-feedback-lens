@@ -13,3 +13,11 @@ image_repositories = []
 
 [default.global.parameters]
 region = "us-east-2"
+
+[ci.deploy.parameters]
+resolve_s3 = true
+s3_prefix = "feedback-lens"
+region = "us-east-2"
+confirm_changeset = false
+fail_on_empty_changeset = false
+capabilities = "CAPABILITY_IAM"

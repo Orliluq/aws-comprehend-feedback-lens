@@ -97,12 +97,7 @@ def process_async_event(event: dict[str, Any]) -> dict[str, Any]:
     Returns:
         Processing result
     """
-    import base64
-    import json
-
-    from botocore.exceptions import ClientError
-
-    from .comprehend_service import ComprehendProcessingError, ComprehendService
+    from .comprehend_service import ComprehendService
     from .insights import extract_insights
     from .persistence import save_results
     from .response_mapper import map_results

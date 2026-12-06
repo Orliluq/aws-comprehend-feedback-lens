@@ -9,7 +9,7 @@ Description: >
 Parameters:
   AllowedOrigin:
     Type: String
-    Default: "https://main.d26wqco59xozmt.amplifyapp.com"
+    Default: "http://localhost:3000"
     Description: Exact frontend origin allowed to call the API.
 
   CostAlertEmail:
@@ -33,7 +33,7 @@ Conditions:
 Globals:
   Function:
     Runtime: python3.11
-    Handler: src.handler_minimal.lambda_handler
+    Handler: src.handler.lambda_handler
     CodeUri: .
     Timeout: 29
     MemorySize: 512
@@ -176,7 +176,7 @@ Resources:
   AnalyzeCommentsFunction:
     Type: AWS::Serverless::Function
     Properties:
-      FunctionName: feedback-lens-analyze
+      FunctionName: !Sub "${AWS::StackName}-analyze"
       Description: >
         Validates and analyzes customer comments with
         Amazon Comprehend without storing comment data.
@@ -185,7 +185,7 @@ Resources:
         - ComprehendReadOnly
         - CloudWatchPutMetricPolicy: {}
         - S3WritePolicy:
-            BucketName: !Sub "feedback-lens-results-${AWS::AccountId}-${AWS::Region}"
+            BucketName: !Sub "${AWS::StackName}-results-${AWS::AccountId}-${AWS::Region}"
 
       Environment:
         Variables:
@@ -209,7 +209,7 @@ Resources:
   AnalysisMetricNamespace:
     Type: AWS::CloudWatch::Dashboard
     Properties:
-      DashboardName: feedback-lens-dashboard
+      DashboardName: !Sub "${AWS::StackName}-dashboard"
       DashboardBody: !Sub |
         {
           "widgets": [
@@ -221,9 +221,9 @@ Resources:
               "height": 6,
               "properties": {
                 "metrics": [
-                  [ "AWS/Lambda", "Invocations", { "stat": "Sum" } ],
-                  [ ".", "Duration", { "stat": "Average" } ],
-                  [ ".", "Errors", { "stat": "Sum" } ]
+                  [ "AWS/Lambda", "Invocations", "FunctionName", "${AnalyzeCommentsFunction}", { "stat": "Sum" } ],
+                  [ ".", "Duration", ".", ".", { "stat": "Average" } ],
+                  [ ".", "Errors", ".", ".", { "stat": "Sum" } ]
                 ],
                 "view": "timeSeries",
                 "stacked": false,
@@ -240,9 +240,9 @@ Resources:
               "height": 6,
               "properties": {
                 "metrics": [
-                  [ "AWS/ApiGateway", "Count", { "stat": "Sum" } ],
-                  [ ".", "4XXError", { "stat": "Sum" } ],
-                  [ ".", "5XXError", { "stat": "Sum" } ]
+                  [ "AWS/ApiGateway", "Count", "ApiId", "${AnalysisApi}", { "stat": "Sum" } ],
+                  [ ".", "4xx", ".", ".", { "stat": "Sum" } ],
+                  [ ".", "5xx", ".", ".", { "stat": "Sum" } ]
                 ],
                 "view": "timeSeries",
                 "stacked": false,
@@ -259,8 +259,8 @@ Resources:
               "height": 6,
               "properties": {
                 "metrics": [
-                  [ "FeedbackLens", "SentimentAnalysisCount" ],
-                  [ ".", "CommentsProcessed" ]
+                  [ { "expression": "SUM(SEARCH('{FeedbackLens,Language,Sentiment} MetricName=\"SentimentAnalysisCount\"', 'Sum', 300))", "label": "SentimentAnalysisCount", "id": "e1" } ],
+                  [ { "expression": "SUM(SEARCH('{FeedbackLens,Language} MetricName=\"CommentsProcessed\"', 'Sum', 300))", "label": "CommentsProcessed", "id": "e2" } ]
                 ],
                 "view": "timeSeries",
                 "stacked": false,
@@ -276,7 +276,7 @@ Resources:
   SentimentAnalysisAlarm:
     Type: AWS::CloudWatch::Alarm
     Properties:
-      AlarmName: feedback-lens-high-sentiment-processing-time
+      AlarmName: !Sub "${AWS::StackName}-high-sentiment-processing-time"
       AlarmDescription: Alert when sentiment analysis processing time is too high
       MetricName: Duration
       Namespace: AWS/Lambda
@@ -292,7 +292,7 @@ Resources:
   ErrorRateAlarm:
     Type: AWS::CloudWatch::Alarm
     Properties:
-      AlarmName: feedback-lens-high-error-rate
+      AlarmName: !Sub "${AWS::StackName}-high-error-rate"
       AlarmDescription: Alert when error rate exceeds threshold
       MetricName: Errors
       Namespace: AWS/Lambda
@@ -313,7 +313,7 @@ Resources:
     Type: AWS::SNS::Topic
     Condition: HasCostAlertEmail
     Properties:
-      TopicName: feedback-lens-cost-alerts
+      TopicName: !Sub "${AWS::StackName}-cost-alerts"
       DisplayName: Feedback Lens Cost Alerts
       Tags:
         - Key: Project
@@ -324,7 +324,7 @@ Resources:
     Condition: HasCostAlertEmail
     Properties:
       Budget:
-        BudgetName: feedback-lens-monthly-budget
+        BudgetName: !Sub "${AWS::StackName}-monthly-budget"
         BudgetType: COST
         BudgetLimit:
           Amount: "100"
@@ -367,26 +367,22 @@ Resources:
     Type: AWS::S3::Bucket
     Condition: CreateResultsBucket
     Properties:
-      BucketName: !Sub "feedback-lens-results-${AWS::AccountId}-${AWS::Region}"
+      BucketName: !Sub "${AWS::StackName}-results-${AWS::AccountId}-${AWS::Region}"
       Tags:
         - Key: Project
           Value: FeedbackLens
       VersioningConfiguration:
         Status: Enabled
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault:
+              SSEAlgorithm: AES256
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
 
-  ResultsBucketPolicy:
-    Type: AWS::S3::BucketPolicy
-    Condition: CreateResultsBucket
-    Properties:
-      Bucket: !Ref ResultsBucket
-      PolicyDocument:
-        Version: "2012-10-17"
-        Statement:
-          - Effect: Allow
-            Principal:
-              Service: lambda.amazonaws.com
-            Action: s3:PutObject
-            Resource: !Sub "${ResultsBucket.Arn}/results/*"
 
   # -------------------------------------------------------
   # 5. Outputs

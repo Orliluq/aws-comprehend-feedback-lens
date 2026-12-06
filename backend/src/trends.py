@@ -6,7 +6,7 @@ changing sentiment, emerging topics, and shifts in customer perception.
 """
 
 import logging
-from datetime import datetime, timedelta
+from datetime import datetime
 from typing import Any
 
 logger = logging.getLogger(__name__)
@@ -68,7 +68,7 @@ def _analyze_sentiment_trends(comments: list[dict[str, Any]]) -> dict[str, Any]:
     sorted_hours = sorted(hourly_sentiment.keys())
     trends_data = []
 
-    for i, hour in enumerate(sorted_hours):
+    for hour in sorted_hours:
         counts = hourly_sentiment[hour]
         total = sum(counts.values())
         if total > 0:
