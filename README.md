@@ -539,7 +539,9 @@ La configuración de API Gateway debe conservar:
 
 ~~~yaml
 CorsConfiguration:
-  AllowOrigins: !Ref AllowedOrigin
+  AllowOrigins:
+    - !Ref AllowedOrigin
+    - !Ref LocalDevOrigin
   AllowHeaders:
     - authorization
     - content-type
@@ -570,7 +572,7 @@ Si el stack utiliza otros parámetros personalizados, conserva sus valores al ac
 
 **No utilices `*` como origen permitido en la aplicación publicada.**
 
-> ℹ️ `AllowedOrigin` acepta varios orígenes separados por comas y sin `/` final (por ejemplo `http://localhost:3000,https://main.<app-id>.amplifyapp.com`), así el mismo stack sirve para desarrollo local y producción. `backend/samconfig.toml` ya incluye ambos orígenes para `sam deploy`.
+> ℹ️ La API admite dos orígenes: `AllowedOrigin` (dominio de Amplify) y `LocalDevOrigin` (por defecto `http://localhost:3000`), ambos sin `/` final, así el mismo stack sirve para desarrollo local y producción. `backend/samconfig.toml` ya pasa ambos para `sam deploy`.
 
 ### Verifica el preflight CORS
 
