@@ -1,0 +1,12 @@
+{
+  "requestContext": {
+    "http": {
+      "method": "OPTIONS"
+    }
+  },
+  "headers": {
+    "origin": "https://main.d26wqco59xozmt.amplifyapp.com",
+    "access-control-request-method": "POST",
+    "access-control-request-headers": "authorization,content-type"
+  }
+}

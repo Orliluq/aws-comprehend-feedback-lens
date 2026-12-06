@@ -1,0 +1,19 @@
+{
+  "body": "{\"languageCode\":\"invalid\",\"comments\":[]}",
+  "requestContext": {
+    "http": {
+      "method": "POST"
+    },
+    "authorizer": {
+      "jwt": {
+        "claims": {
+          "cognito:username": "test-user"
+        }
+      }
+    }
+  },
+  "headers": {
+    "content-type": "application/json"
+  },
+  "isBase64Encoded": false
+}

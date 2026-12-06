@@ -16,8 +16,14 @@
 
 **/.env
 **/.env.*
+**/.env.local
 !**/.env.example
 !**/.env.template
+
+# Frontend specific
+frontend/.env.local
+frontend/.env.production.local
+frontend/.env.development.local
 
 # Credentials and secret files
 secrets/
@@ -337,4 +343,32 @@ exports/private/
 # Local files uploaded during development
 uploads/tmp/
 uploads/private/
+
+
+# ----------------------------------------------------------
+# 13. DEPLOYMENT & TESTING SCRIPTS (LOCAL ONLY)
+# ----------------------------------------------------------
+
+# Temporary deployment scripts
+**/quick-deploy.ps1
+**/deploy-minimal.ps1
+**/deploy-simple.ps1
+**/test-deployment.ps1
+**/verify.ps1
+
+# Testing scripts
+**/test-api.ps1
+**/create-test-user.ps1
+
+# Commit helpers
+git-commit-all.ps1
+commit-changes.ps1
+cleanup-before-commit.ps1
+final-commit.ps1
+
+# Temporary documentation
+QUICK-START.md
+DEPLOYMENT-SUMMARY.md
+NEXT-STEPS.md
+COMMIT-GUIDE.md
 

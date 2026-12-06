@@ -10,9 +10,69 @@ from .comprehend_service import ComprehendProcessingError, ComprehendService
 from .response_mapper import map_results
 from .validators import ValidationError, validate_request
 
+# Optional imports - gracefully handle if modules don't exist
+try:
+    from .insights import extract_insights
+    HAS_INSIGHTS = True
+except ImportError:
+    HAS_INSIGHTS = False
+    
+try:
+    from .trends import analyze_trends
+    HAS_TRENDS = True
+except ImportError:
+    HAS_TRENDS = False
+    
+try:
+    from .persistence import save_results
+    HAS_PERSISTENCE = True
+except ImportError:
+    HAS_PERSISTENCE = False
+    
+try:
+    from .async_processor import queue_analysis
+    HAS_ASYNC = True
+except ImportError:
+    HAS_ASYNC = False
+
 logger = logging.getLogger(__name__)
 logger.setLevel(logging.INFO)
 comprehend_service = ComprehendService()
+
+
+def _send_custom_metrics(language_code: str, sentiment_result: str, num_comments: int):
+    """Send custom metrics to CloudWatch for monitoring and dashboarding."""
+    try:
+        import boto3
+        cloudwatch = boto3.client("cloudwatch")
+        
+        namespace = "FeedbackLens"
+        
+        metrics = [
+            {
+                "MetricName": "SentimentAnalysisCount",
+                "Dimensions": [
+                    {"Name": "Language", "Value": language_code},
+                    {"Name": "Sentiment", "Value": sentiment_result}
+                ],
+                "Value": 1,
+                "Unit": "Count"
+            },
+            {
+                "MetricName": "CommentsProcessed",
+                "Dimensions": [{"Name": "Language", "Value": language_code}],
+                "Value": num_comments,
+                "Unit": "Count"
+            }
+        ]
+        
+        cloudwatch.put_metric_data(
+            Namespace=namespace,
+            MetricData=metrics
+        )
+        logger.info("Custom metrics sent successfully")
+    except Exception as e:
+        logger.warning("Failed to send custom metrics: %s", e)
 
 
 def _response(status_code: int, payload: object | None) -> dict[str, Any]:
@@ -56,9 +116,50 @@ def lambda_handler(event: dict[str, Any], context: object) -> dict[str, Any]:
         sentiment_results, key_phrase_results = comprehend_service.analyze(
             comments, language_code
         )
-        return _response(
-            200, map_results(comments, sentiment_results, key_phrase_results)
-        )
+        
+        # Generate results
+        results = map_results(comments, sentiment_results, key_phrase_results)
+        
+        # Send custom metrics
+        try:
+            summary = results.get("summary", {})
+            total_sentiment = summary.get("positive", 0) + summary.get("negative", 0) + summary.get("neutral", 0) + summary.get("mixed", 0)
+            if total_sentiment > 0:
+                # Determine most common sentiment
+                max_sentiment = max(summary.items(), key=lambda x: x[1])[0] if summary else "unknown"
+                _send_custom_metrics(language_code, max_sentiment, len(comments))
+        except Exception as e:
+            logger.warning("Failed to send custom metrics: %s", e)
+        
+        # Generate intelligent insights (if available)
+        if HAS_INSIGHTS:
+            try:
+                insights = extract_insights(results.get("results", []))
+                results["insights"] = insights
+            except Exception as e:
+                logger.warning("Failed to generate insights: %s", e)
+        
+        # Generate trend analysis (if available)
+        if HAS_TRENDS:
+            try:
+                trends = analyze_trends(results.get("results", []))
+                results["trends"] = trends
+            except Exception as e:
+                logger.warning("Failed to generate trend analysis: %s", e)
+        
+        # Save to persistence (if enabled and available)
+        if HAS_PERSISTENCE and os.environ.get("PERSISTENCE_ENABLED", "false").lower() == "true":
+            try:
+                # Extract user_id from JWT token if available
+                auth_context = event.get("requestContext", {}).get("authorizer", {})
+                user_id = auth_context.get("claims", {}).get("cognito:username", "anonymous")
+                if not user_id:
+                    user_id = "anonymous"
+                save_results(user_id, results)
+            except Exception as e:
+                logger.warning("Failed to save results to persistence: %s", e)
+        
+        return _response(200, results)
     except ValidationError as error:
         return _response(error.status_code, {"error": str(error)})
     except ComprehendProcessingError as error:
@@ -81,3 +182,98 @@ def lambda_handler(event: dict[str, Any], context: object) -> dict[str, Any]:
     except Exception:
         logger.exception("Unexpected error while analyzing comments.")
         return _response(500, {"error": "An unexpected error occurred."})
+
+
+def async_queue_handler(event: dict[str, Any], context: object) -> dict[str, Any]:
+    """
+    Handler for queuing large analyses asynchronously.
+    
+    This function is triggered when a user requests async processing
+    for large volumes of comments (>250).
+    """
+    if not HAS_ASYNC:
+        # Fall back to sync processing if async module not available
+        return lambda_handler(event, context)
+        
+    try:
+        payload = _decode_body(event)
+        language_code, comments = validate_request(payload)
+        
+        # Extract user_id
+        auth_context = event.get("requestContext", {}).get("authorizer", {})
+        user_id = auth_context.get("claims", {}).get("cognito:username", "anonymous")
+        if not user_id:
+            user_id = "anonymous"
+        
+        # Queue for async processing
+        result = queue_analysis(user_id, language_code, comments)
+        
+        if result.get("status") == "queued":
+            return _response(202, {
+                "status": "queued",
+                "message": "Analysis queued for asynchronous processing",
+                "messageId": result.get("messageId"),
+                "queuedAt": result.get("queuedAt"),
+            })
+        else:
+            # Fall back to sync processing
+            return _process_sync(event, context)
+    except ValidationError as error:
+        return _response(error.status_code, {"error": str(error)})
+    except Exception as e:
+        logger.exception("Error in async queue handler.")
+        return _response(500, {"error": "An error occurred while queuing analysis."})
+
+
+def _process_sync(event: dict[str, Any], context: object) -> dict[str, Any]:
+    """
+    Process comments synchronously (default behavior).
+    """
+    try:
+        payload = _decode_body(event)
+        language_code, comments = validate_request(payload)
+        sentiment_results, key_phrase_results = comprehend_service.analyze(
+            comments, language_code
+        )
+        
+        # Generate results
+        results = map_results(comments, sentiment_results, key_phrase_results)
+        
+        # Send custom metrics
+        try:
+            summary = results.get("summary", {})
+            total_sentiment = summary.get("positive", 0) + summary.get("negative", 0) + summary.get("neutral", 0) + summary.get("mixed", 0)
+            if total_sentiment > 0:
+                max_sentiment = max(summary.items(), key=lambda x: x[1])[0] if summary else "unknown"
+                _send_custom_metrics(language_code, max_sentiment, len(comments))
+        except Exception as e:
+            logger.warning("Failed to send custom metrics: %s", e)
+        
+        # Generate intelligent insights (if available)
+        if HAS_INSIGHTS:
+            try:
+                insights = extract_insights(results.get("results", []))
+                results["insights"] = insights
+            except Exception as e:
+                logger.warning("Failed to generate insights: %s", e)
+        
+        # Generate trend analysis (if available)
+        if HAS_TRENDS:
+            try:
+                trends = analyze_trends(results.get("results", []))
+                results["trends"] = trends
+            except Exception as e:
+                logger.warning("Failed to generate trend analysis: %s", e)
+        
+        # Save to persistence (if enabled and available)
+        if HAS_PERSISTENCE and os.environ.get("PERSISTENCE_ENABLED", "false").lower() == "true":
+            try:
+                auth_context = event.get("requestContext", {}).get("authorizer", {})
+                user_id = auth_context.get("claims", {}).get("cognito:username", "anonymous")
+                if not user_id:
+                    user_id = "anonymous"
+                save_results(user_id, results)
+            except Exception as e:
+                logger.warning("Failed to save results to persistence: %s", e)
+        
+        return _response(200, results)

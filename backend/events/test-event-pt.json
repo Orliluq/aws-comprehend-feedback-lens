@@ -1,0 +1,19 @@
+{
+  "body": "{\"languageCode\":\"pt\",\"comments\":[{\"id\":\"pt-1\",\"text\":\"O serviço foi excelente e recebi meu pedido rapidamente.\"},{\"id\":\"pt-2\",\"text\":\"O atendimento foi terrível e ninguém resolveu meu problema.\"},{\"id\":\"pt-3\",\"text\":\"O pacote chegou na terça-feira à tarde.\"},{\"id\":\"pt-4\",\"text\":\"Gostei muito do produto, mas a entrega foi decepcionante.\"}]}",
+  "requestContext": {
+    "http": {
+      "method": "POST"
+    },
+    "authorizer": {
+      "jwt": {
+        "claims": {
+          "cognito:username": "test-user"
+        }
+      }
+    }
+  },
+  "headers": {
+    "content-type": "application/json"
+  },
+  "isBase64Encoded": false
+}

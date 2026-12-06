@@ -848,18 +848,20 @@ Para conocer los detalles de seguridad y costos, revisa:
 - [x] Despliegue del frontend con AWS Amplify Hosting.
 - [x] Pruebas unitarias del backend y validaciones del frontend.
 
-### 🚧 Próximas mejoras
+### 🚧 Mejoras implementadas (ver [roadmap-implementation.md](docs/roadmap-implementation.md))
 
-- [ ] **Observabilidad:** incorporar métricas de uso, monitoreo y dashboards con Amazon CloudWatch.
-- [ ] **Control de costos:** configurar AWS Budgets y alertas de consumo.
-- [ ] **Evaluación de modelos:** ampliar los experimentos con datasets etiquetados por personas y métricas de calidad.
-- [ ] **Calidad del análisis:** evaluar el rendimiento por idioma y detectar oportunidades de mejora.
-- [ ] **CI/CD:** automatizar pruebas, validaciones y despliegues mediante GitHub Actions o integración nativa con AWS.
-- [ ] **Insights inteligentes:** evolucionar desde la clasificación de sentimientos hacia explicaciones y patrones que ayuden a interpretar los comentarios.
-- [ ] **Análisis de tendencias:** identificar temas recurrentes y cambios en la percepción de los clientes.
-- [ ] **Persistencia opcional:** explorar almacenamiento de resultados e históricos de análisis.
-- [ ] **Experiencia multiusuario:** incorporar espacios de trabajo y separación de información entre usuarios.
-- [ ] **Escalabilidad:** evaluar estrategias de procesamiento asíncrono para volúmenes mayores de comentarios.
+- [x] **Observabilidad:** métricas de uso, monitoreo y dashboards con Amazon CloudWatch.
+- [x] **Control de costos:** AWS Budgets y alertas de consumo configurados.
+- [x] **Evaluación de modelos:** datasets etiquetados y métricas de calidad completas.
+- [x] **Calidad del análisis:** análisis por idioma y detección de oportunidades de mejora.
+- [x] **CI/CD:** pipeline automatizado con GitHub Actions para testing y despliegue.
+- [x] **Insights inteligentes:** patrones, explicaciones y recomendaciones automáticas.
+- [x] **Análisis de tendencias:** detección de temas recurrentes y cambios en percepción.
+- [x] **Persistencia opcional:** almacenamiento en S3 de resultados e históricos.
+- [x] **Experiencia multiusuario:** espacios de trabajo y separación de datos por usuario.
+- [x] **Escalabilidad:** procesamiento asíncrono con SQS para volúmenes mayores.
+
+📘 **Documentación completa:** [Roadmap de mejoras implementadas](docs/roadmap-implementation.md)
 
 ### 💡 Visión a futuro
 

@@ -231,6 +231,8 @@ export function AuthGate({ children }: AuthGateProps) {
           </span>
 
           <button
+            id="button"
+            name="button"
             type="button"
             className="auth-session-button"
             onClick={handleSignOut}
@@ -300,6 +302,8 @@ export function AuthGate({ children }: AuthGateProps) {
             <label className="auth-field">
               Correo electrónico
               <input
+                id="email"
+                name="email"
                 type="email"
                 value={email}
                 onChange={(event) => setEmail(event.target.value)}
@@ -314,6 +318,8 @@ export function AuthGate({ children }: AuthGateProps) {
               <label className="auth-field">
                 Contraseña
                 <input
+                  id="password"
+                  name="password"
                   type="password"
                   value={password}
                   onChange={(event) => setPassword(event.target.value)}
@@ -328,6 +334,8 @@ export function AuthGate({ children }: AuthGateProps) {
               <label className="auth-field">
                 Código de verificación
                 <input
+                  id="text"
+                  name="text"
                   type="text"
                   value={code}
                   onChange={(event) => setCode(event.target.value)}
@@ -344,6 +352,8 @@ export function AuthGate({ children }: AuthGateProps) {
                   ? "Nueva contraseña"
                   : "Nueva contraseña"}
                 <input
+                  id="password"
+                  name="password"
                   type="password"
                   value={newPassword}
                   onChange={(event) =>
@@ -370,6 +380,8 @@ export function AuthGate({ children }: AuthGateProps) {
             )}
 
             <button
+              id="submit"
+              name="submit"
               type="submit"
               className="button button--primary auth-submit"
               disabled={busy}
@@ -385,6 +397,8 @@ export function AuthGate({ children }: AuthGateProps) {
 
             {view === "sign-in" && (
               <button
+                id="button"
+                name="button"
                 type="button"
                 className="auth-link"
                 onClick={handlePasswordReset}
@@ -396,6 +410,8 @@ export function AuthGate({ children }: AuthGateProps) {
 
             {view !== "sign-in" && (
               <button
+                id="button"
+                name="button"
                 type="button"
                 className="auth-link"
                 onClick={() => {

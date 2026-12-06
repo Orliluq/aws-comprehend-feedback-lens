@@ -12,10 +12,28 @@ Parameters:
     Default: "https://main.d26wqco59xozmt.amplifyapp.com"
     Description: Exact frontend origin allowed to call the API.
 
+  CostAlertEmail:
+    Type: String
+    Description: Email address to receive cost budget alerts. Leave empty to skip budget creation.
+    Default: ""
+    AllowedPattern: "^$|^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$"
+
+  PersistenceEnabled:
+    Type: String
+    Description: Enable optional results persistence to S3. Set to 'true' to enable.
+    Default: "false"
+    AllowedValues:
+      - "true"
+      - "false"
+
+Conditions:
+  CreateResultsBucket: !Equals [!Ref PersistenceEnabled, "true"]
+  HasCostAlertEmail: !Not [!Equals [!Ref CostAlertEmail, ""]]
+
 Globals:
   Function:
-    Runtime: python3.12
-    Handler: src.handler.lambda_handler
+    Runtime: python3.11
+    Handler: src.handler_minimal.lambda_handler
     CodeUri: .
     Timeout: 29
     MemorySize: 512
@@ -164,12 +182,17 @@ Resources:
         Amazon Comprehend without storing comment data.
 
       Policies:
-        - Statement:
-            - Effect: Allow
-              Action:
-                - comprehend:BatchDetectSentiment
-                - comprehend:BatchDetectKeyPhrases
-              Resource: "*"
+        - ComprehendReadOnly
+        - CloudWatchPutMetricPolicy: {}
+        - S3WritePolicy:
+            BucketName: !Sub "feedback-lens-results-${AWS::AccountId}-${AWS::Region}"
+
+      Environment:
+        Variables:
+          ALLOWED_ORIGIN: !Ref AllowedOrigin
+          MAX_COMMENTS: "250"
+          PERSISTENCE_ENABLED: !Ref PersistenceEnabled
+          RESULTS_BUCKET_NAME: !If [CreateResultsBucket, !Ref ResultsBucket, ""]
 
       Events:
         AnalyzeComments:
@@ -178,6 +201,192 @@ Resources:
             ApiId: !Ref AnalysisApi
             Path: /analyze
             Method: POST
+
+  # -------------------------------------------------------
+  # 5. CloudWatch Metrics, Alarms and Dashboard
+  # -------------------------------------------------------
+
+  AnalysisMetricNamespace:
+    Type: AWS::CloudWatch::Dashboard
+    Properties:
+      DashboardName: feedback-lens-dashboard
+      DashboardBody: !Sub |
+        {
+          "widgets": [
+            {
+              "type": "metric",
+              "x": 0,
+              "y": 0,
+              "width": 12,
+              "height": 6,
+              "properties": {
+                "metrics": [
+                  [ "AWS/Lambda", "Invocations", { "stat": "Sum" } ],
+                  [ ".", "Duration", { "stat": "Average" } ],
+                  [ ".", "Errors", { "stat": "Sum" } ]
+                ],
+                "view": "timeSeries",
+                "stacked": false,
+                "region": "${AWS::Region}",
+                "title": "Lambda Metrics",
+                "period": 300
+              }
+            },
+            {
+              "type": "metric",
+              "x": 12,
+              "y": 0,
+              "width": 12,
+              "height": 6,
+              "properties": {
+                "metrics": [
+                  [ "AWS/ApiGateway", "Count", { "stat": "Sum" } ],
+                  [ ".", "4XXError", { "stat": "Sum" } ],
+                  [ ".", "5XXError", { "stat": "Sum" } ]
+                ],
+                "view": "timeSeries",
+                "stacked": false,
+                "region": "${AWS::Region}",
+                "title": "API Gateway Metrics",
+                "period": 300
+              }
+            },
+            {
+              "type": "metric",
+              "x": 0,
+              "y": 6,
+              "width": 24,
+              "height": 6,
+              "properties": {
+                "metrics": [
+                  [ "FeedbackLens", "SentimentAnalysisCount" ],
+                  [ ".", "CommentsProcessed" ]
+                ],
+                "view": "timeSeries",
+                "stacked": false,
+                "region": "${AWS::Region}",
+                "title": "Custom Application Metrics",
+                "period": 300,
+                "stat": "Sum"
+              }
+            }
+          ]
+        }
+
+  SentimentAnalysisAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: feedback-lens-high-sentiment-processing-time
+      AlarmDescription: Alert when sentiment analysis processing time is too high
+      MetricName: Duration
+      Namespace: AWS/Lambda
+      Statistic: Average
+      Period: 300
+      EvaluationPeriods: 2
+      Threshold: 5000
+      ComparisonOperator: GreaterThanThreshold
+      Dimensions:
+        - Name: FunctionName
+          Value: !Ref AnalyzeCommentsFunction
+
+  ErrorRateAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: feedback-lens-high-error-rate
+      AlarmDescription: Alert when error rate exceeds threshold
+      MetricName: Errors
+      Namespace: AWS/Lambda
+      Statistic: Sum
+      Period: 300
+      EvaluationPeriods: 1
+      Threshold: 5
+      ComparisonOperator: GreaterThanThreshold
+      Dimensions:
+        - Name: FunctionName
+          Value: !Ref AnalyzeCommentsFunction
+
+  # -------------------------------------------------------
+  # 6. CloudWatch - Cost Budget and Alerts
+  # -------------------------------------------------------
+
+  CostAlertTopic:
+    Type: AWS::SNS::Topic
+    Condition: HasCostAlertEmail
+    Properties:
+      TopicName: feedback-lens-cost-alerts
+      DisplayName: Feedback Lens Cost Alerts
+      Tags:
+        - Key: Project
+          Value: FeedbackLens
+
+  CostBudget:
+    Type: AWS::Budgets::Budget
+    Condition: HasCostAlertEmail
+    Properties:
+      Budget:
+        BudgetName: feedback-lens-monthly-budget
+        BudgetType: COST
+        BudgetLimit:
+          Amount: "100"
+          Unit: USD
+        CostFilters:
+          Service:
+            - Amazon Comprehend
+            - AWS Lambda
+            - Amazon API Gateway
+            - Amazon Cognito
+        TimeUnit: MONTHLY
+      NotificationsWithSubscribers:
+        - Notification:
+            NotificationType: ACTUAL
+            ComparisonOperator: GREATER_THAN
+            Threshold: 80
+          Subscribers:
+            - SubscriptionType: EMAIL
+              Address: !Ref CostAlertEmail
+        - Notification:
+            NotificationType: ACTUAL
+            ComparisonOperator: GREATER_THAN
+            Threshold: 100
+          Subscribers:
+            - SubscriptionType: EMAIL
+              Address: !Ref CostAlertEmail
+        - Notification:
+            NotificationType: FORECASTED
+            ComparisonOperator: GREATER_THAN
+            Threshold: 100
+          Subscribers:
+            - SubscriptionType: EMAIL
+              Address: !Ref CostAlertEmail
+
+  # -------------------------------------------------------
+  # 7. S3 Bucket for Results Persistence (Optional)
+  # -------------------------------------------------------
+
+  ResultsBucket:
+    Type: AWS::S3::Bucket
+    Condition: CreateResultsBucket
+    Properties:
+      BucketName: !Sub "feedback-lens-results-${AWS::AccountId}-${AWS::Region}"
+      Tags:
+        - Key: Project
+          Value: FeedbackLens
+      VersioningConfiguration:
+        Status: Enabled
+
+  ResultsBucketPolicy:
+    Type: AWS::S3::BucketPolicy
+    Condition: CreateResultsBucket
+    Properties:
+      Bucket: !Ref ResultsBucket
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: lambda.amazonaws.com
+            Action: s3:PutObject
+            Resource: !Sub "${ResultsBucket.Arn}/results/*"
 
   # -------------------------------------------------------
   # 5. Outputs
@@ -202,3 +411,18 @@ Outputs:
     Value: !Sub
       - "https://cognito-idp.${AWS::Region}.amazonaws.com/${PoolId}"
       - PoolId: !Ref FeedbackLensUserPool
+
+  CostBudgetName:
+    Condition: HasCostAlertEmail
+    Description: AWS Budget name for cost monitoring.
+    Value: !Ref CostBudget
+
+  CostAlertTopicArn:
+    Condition: HasCostAlertEmail
+    Description: SNS topic ARN for cost alerts.
+    Value: !Ref CostAlertTopic
+
+  ResultsBucketName:
+    Condition: CreateResultsBucket
+    Description: S3 bucket name for optional results persistence (created if PERSISTENCE_ENABLED=true).
+    Value: !Ref ResultsBucket

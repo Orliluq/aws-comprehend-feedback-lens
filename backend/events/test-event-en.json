@@ -1,0 +1,19 @@
+{
+  "body": "{\"languageCode\":\"en\",\"comments\":[{\"id\":\"en-1\",\"text\":\"The support team was kind and solved everything quickly.\"},{\"id\":\"en-2\",\"text\":\"The product broke after one day and the refund was refused.\"},{\"id\":\"en-3\",\"text\":\"My order arrived on Tuesday afternoon.\"},{\"id\":\"en-4\",\"text\":\"I love the design, but the battery life is awful.\"}]}",
+  "requestContext": {
+    "http": {
+      "method": "POST"
+    },
+    "authorizer": {
+      "jwt": {
+        "claims": {
+          "cognito:username": "test-user"
+        }
+      }
+    }
+  },
+  "headers": {
+    "content-type": "application/json"
+  },
+  "isBase64Encoded": false
+}

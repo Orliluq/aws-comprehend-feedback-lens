@@ -40,6 +40,8 @@ export function CommentFilters({
         <span className="sr-only">Buscar en comentarios</span>
         <span aria-hidden="true">⌕</span>
         <input
+          id="search"
+          name="search"
           type="search"
           placeholder="Buscar comentario..."
           value={search}
