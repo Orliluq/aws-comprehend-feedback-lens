@@ -12,6 +12,15 @@ logger = logging.getLogger(__name__)
 logger.setLevel(logging.INFO)
 
 
+def _phrase_text(phrase: Any) -> str:
+    """Key phrases come from map_results as plain strings; accept legacy {"text": ...} objects too."""
+    if isinstance(phrase, str):
+        return phrase
+    if isinstance(phrase, dict):
+        return str(phrase.get("text", ""))
+    return ""
+
+
 def extract_insights(comments_with_results: list[dict[str, Any]]) -> dict[str, Any]:
     """
     Extract intelligent insights from analyzed comments.
@@ -47,12 +56,12 @@ def _extract_patterns(comments: list[dict[str, Any]]) -> dict[str, Any]:
         sentiment = item.get("sentiment", "UNKNOWN")
 
         for phrase_obj in key_phrases:
-            phrase = phrase_obj.get("text", "")
+            phrase = _phrase_text(phrase_obj)
             if not phrase:
                 continue
 
             if phrase not in phrase_counts:
-                phrase_counts[phrase] = {"total": 0, "positive": 0, "negative": 0, "neutral": 0}
+                phrase_counts[phrase] = {"total": 0, "positive": 0, "negative": 0, "neutral": 0, "mixed": 0}
                 phrase_sentiments[phrase] = []
 
             phrase_counts[phrase]["total"] += 1
@@ -133,7 +142,7 @@ def _get_common_phrases(comments: list[dict[str, Any]], min_frequency: int = 2) 
     phrase_counts: dict[str, int] = {}
     for item in comments:
         for phrase_obj in item.get("keyPhrases", []):
-            phrase = phrase_obj.get("text", "")
+            phrase = _phrase_text(phrase_obj)
             if phrase:
                 phrase_counts[phrase] = phrase_counts.get(phrase, 0) + 1
 
@@ -159,7 +168,7 @@ def _select_highlights(comments: list[dict[str, Any]]) -> dict[str, list[dict[st
                 "id": item.get("id"),
                 "text": item.get("text", "")[:200] + "..." if len(item.get("text", "")) > 200 else item.get("text", ""),
                 "sentimentScore": item.get("sentimentScore", {}),
-                "keyPhrases": [p.get("text") for p in item.get("keyPhrases", [])[:3]],
+                "keyPhrases": [_phrase_text(p) for p in item.get("keyPhrases", [])[:3]],
             })
 
     return highlights

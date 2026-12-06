@@ -5,7 +5,6 @@ This module provides workspace functionality for multi-user scenarios,
 allowing users to organize and isolate their feedback analyses.
 """
 
-import json
 import logging
 import os
 from datetime import datetime
@@ -49,7 +48,7 @@ def create_workspace(user_id: str, workspace_name: str, description: str | None 
             logger.warning("WORKSPACES_TABLE_NAME not set")
             return _create_default_workspace(user_id, workspace_name, description)
 
-        table = dynamodb.resource("dynamodb").Table(table_name)
+        table = dynamodb.Table(table_name)
 
         workspace_id = f"{user_id}#{workspace_name.lower().replace(' ', '-')}"
 
@@ -105,13 +104,15 @@ def get_user_workspaces(user_id: str) -> list[dict[str, Any]]:
             logger.warning("WORKSPACES_TABLE_NAME not set")
             return [_create_default_workspace(user_id, "default")]
 
-        table = dynamodb.resource("dynamodb").Table(table_name)
+        table = dynamodb.Table(table_name)
 
         response = table.query(
             KeyConditionExpression="PK = :pk",
-            ExpressionAttributeValues={":pk": f"USER#{user_id}"},
             FilterExpression="begins_with(SK, :prefix)",
-            ExpressionAttributeValues={":prefix": "WORKSPACE#"}
+            ExpressionAttributeValues={
+                ":pk": f"USER#{user_id}",
+                ":prefix": "WORKSPACE#",
+            },
         )
 
         workspaces = []
@@ -161,7 +162,7 @@ def get_workspace(user_id: str, workspace_id: str) -> dict[str, Any] | None:
             logger.warning("WORKSPACES_TABLE_NAME not set")
             return _create_default_workspace(user_id, "default") if workspace_id == "default" else None
 
-        table = dynamodb.resource("dynamodb").Table(table_name)
+        table = dynamodb.Table(table_name)
 
         response = table.get_item(
             Key={
@@ -216,9 +217,7 @@ def update_workspace_analytics(
             logger.warning("WORKSPACES_TABLE_NAME not set")
             return None
 
-        table = dynamodb.resource("dynamodb").Table(table_name)
-
-        total = sum(sentiment_summary.values())
+        table = dynamodb.Table(table_name)
 
         table.update_item(
             Key={

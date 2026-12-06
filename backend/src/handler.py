@@ -89,6 +89,13 @@ def _response(status_code: int, payload: object | None) -> dict[str, Any]:
     }
 
 
+def _get_user_id(event: dict[str, Any]) -> str:
+    """Return the Cognito user id from the HTTP API JWT authorizer claims."""
+    authorizer = event.get("requestContext", {}).get("authorizer", {}) or {}
+    claims = (authorizer.get("jwt", {}) or {}).get("claims") or authorizer.get("claims") or {}
+    return claims.get("sub") or claims.get("cognito:username") or claims.get("username") or "anonymous"
+
+
 def _decode_body(event: dict[str, Any]) -> object:
     body = event.get("body")
     if not isinstance(body, str):
@@ -150,12 +157,7 @@ def lambda_handler(event: dict[str, Any], context: object) -> dict[str, Any]:
         # Save to persistence (if enabled and available)
         if HAS_PERSISTENCE and os.environ.get("PERSISTENCE_ENABLED", "false").lower() == "true":
             try:
-                # Extract user_id from JWT token if available
-                auth_context = event.get("requestContext", {}).get("authorizer", {})
-                user_id = auth_context.get("claims", {}).get("cognito:username", "anonymous")
-                if not user_id:
-                    user_id = "anonymous"
-                save_results(user_id, results)
+                save_results(_get_user_id(event), results)
             except Exception as e:
                 logger.warning("Failed to save results to persistence: %s", e)
         
@@ -199,12 +201,8 @@ def async_queue_handler(event: dict[str, Any], context: object) -> dict[str, Any
         payload = _decode_body(event)
         language_code, comments = validate_request(payload)
         
-        # Extract user_id
-        auth_context = event.get("requestContext", {}).get("authorizer", {})
-        user_id = auth_context.get("claims", {}).get("cognito:username", "anonymous")
-        if not user_id:
-            user_id = "anonymous"
-        
+        user_id = _get_user_id(event)
+
         # Queue for async processing
         result = queue_analysis(user_id, language_code, comments)
         
@@ -220,60 +218,11 @@ def async_queue_handler(event: dict[str, Any], context: object) -> dict[str, Any
             return _process_sync(event, context)
     except ValidationError as error:
         return _response(error.status_code, {"error": str(error)})
-    except Exception as e:
+    except Exception:
         logger.exception("Error in async queue handler.")
         return _response(500, {"error": "An error occurred while queuing analysis."})
 
 
 def _process_sync(event: dict[str, Any], context: object) -> dict[str, Any]:
-    """
-    Process comments synchronously (default behavior).
-    """
-    try:
-        payload = _decode_body(event)
-        language_code, comments = validate_request(payload)
-        sentiment_results, key_phrase_results = comprehend_service.analyze(
-            comments, language_code
-        )
-        
-        # Generate results
-        results = map_results(comments, sentiment_results, key_phrase_results)
-        
-        # Send custom metrics
-        try:
-            summary = results.get("summary", {})
-            total_sentiment = summary.get("positive", 0) + summary.get("negative", 0) + summary.get("neutral", 0) + summary.get("mixed", 0)
-            if total_sentiment > 0:
-                max_sentiment = max(summary.items(), key=lambda x: x[1])[0] if summary else "unknown"
-                _send_custom_metrics(language_code, max_sentiment, len(comments))
-        except Exception as e:
-            logger.warning("Failed to send custom metrics: %s", e)
-        
-        # Generate intelligent insights (if available)
-        if HAS_INSIGHTS:
-            try:
-                insights = extract_insights(results.get("results", []))
-                results["insights"] = insights
-            except Exception as e:
-                logger.warning("Failed to generate insights: %s", e)
-        
-        # Generate trend analysis (if available)
-        if HAS_TRENDS:
-            try:
-                trends = analyze_trends(results.get("results", []))
-                results["trends"] = trends
-            except Exception as e:
-                logger.warning("Failed to generate trend analysis: %s", e)
-        
-        # Save to persistence (if enabled and available)
-        if HAS_PERSISTENCE and os.environ.get("PERSISTENCE_ENABLED", "false").lower() == "true":
-            try:
-                auth_context = event.get("requestContext", {}).get("authorizer", {})
-                user_id = auth_context.get("claims", {}).get("cognito:username", "anonymous")
-                if not user_id:
-                    user_id = "anonymous"
-                save_results(user_id, results)
-            except Exception as e:
-                logger.warning("Failed to save results to persistence: %s", e)
-        
-        return _response(200, results)
+    """Process comments synchronously (default behavior)."""
+    return lambda_handler(event, context)
