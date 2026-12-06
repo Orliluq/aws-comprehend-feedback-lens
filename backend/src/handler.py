@@ -89,6 +89,13 @@ def _response(status_code: int, payload: object | None) -> dict[str, Any]:
     }
 
 
+def _get_user_id(event: dict[str, Any]) -> str:
+    """Return the Cognito user id from the HTTP API JWT authorizer claims."""
+    authorizer = event.get("requestContext", {}).get("authorizer", {}) or {}
+    claims = (authorizer.get("jwt", {}) or {}).get("claims") or authorizer.get("claims") or {}
+    return claims.get("sub") or claims.get("cognito:username") or claims.get("username") or "anonymous"
+
+
 def _decode_body(event: dict[str, Any]) -> object:
     body = event.get("body")
     if not isinstance(body, str):
@@ -150,12 +157,7 @@ def lambda_handler(event: dict[str, Any], context: object) -> dict[str, Any]:
         # Save to persistence (if enabled and available)
         if HAS_PERSISTENCE and os.environ.get("PERSISTENCE_ENABLED", "false").lower() == "true":
             try:
-                # Extract user_id from JWT token if available
-                auth_context = event.get("requestContext", {}).get("authorizer", {})
-                user_id = auth_context.get("claims", {}).get("cognito:username", "anonymous")
-                if not user_id:
-                    user_id = "anonymous"
-                save_results(user_id, results)
+                save_results(_get_user_id(event), results)
             except Exception as e:
                 logger.warning("Failed to save results to persistence: %s", e)
         
@@ -199,12 +201,8 @@ def async_queue_handler(event: dict[str, Any], context: object) -> dict[str, Any
         payload = _decode_body(event)
         language_code, comments = validate_request(payload)
         
-        # Extract user_id
-        auth_context = event.get("requestContext", {}).get("authorizer", {})
-        user_id = auth_context.get("claims", {}).get("cognito:username", "anonymous")
-        if not user_id:
-            user_id = "anonymous"
-        
+        user_id = _get_user_id(event)
+
         # Queue for async processing
         result = queue_analysis(user_id, language_code, comments)
         
