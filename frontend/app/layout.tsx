@@ -16,7 +16,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="es">
-      <body>
+      <body suppressHydrationWarning>
         <AuthGate>{children}</AuthGate>
       </body>
     </html>
