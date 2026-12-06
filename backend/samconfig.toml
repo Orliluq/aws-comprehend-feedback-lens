@@ -8,7 +8,7 @@ region = "us-east-2"
 profile = "feedback-lens-sam"
 confirm_changeset = true
 capabilities = "CAPABILITY_IAM"
-parameter_overrides = "AllowedOrigin=\"http://localhost:3000\""
+parameter_overrides = "AllowedOrigin=\"http://localhost:3000,https://main.d26wqco59xozmt.amplifyapp.com\""
 image_repositories = []
 
 [default.global.parameters]
