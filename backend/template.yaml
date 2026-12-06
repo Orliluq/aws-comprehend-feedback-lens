@@ -273,12 +273,49 @@ Resources:
           ]
         }
 
+  AlertsKmsKey:
+    Type: AWS::KMS::Key
+    Properties:
+      Description: !Sub "KMS key for ${AWS::StackName} SNS alert topics"
+      EnableKeyRotation: true
+      KeyPolicy:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: AllowAccountRoot
+            Effect: Allow
+            Principal:
+              AWS: !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:root"
+            Action: "kms:*"
+            Resource: "*"
+          - Sid: AllowCloudWatchAlarms
+            Effect: Allow
+            Principal:
+              Service: cloudwatch.amazonaws.com
+            Action:
+              - kms:Decrypt
+              - kms:GenerateDataKey*
+            Resource: "*"
+            Condition:
+              StringEquals:
+                "aws:SourceAccount": !Ref AWS::AccountId
+          - Sid: AllowBudgets
+            Effect: Allow
+            Principal:
+              Service: budgets.amazonaws.com
+            Action:
+              - kms:Decrypt
+              - kms:GenerateDataKey*
+            Resource: "*"
+            Condition:
+              StringEquals:
+                "aws:SourceAccount": !Ref AWS::AccountId
+
   OperationalAlertsTopic:
     Type: AWS::SNS::Topic
     Properties:
       TopicName: !Sub "${AWS::StackName}-operational-alerts"
       DisplayName: Feedback Lens Operational Alerts
-      KmsMasterKeyId: alias/aws/sns
+      KmsMasterKeyId: !Ref AlertsKmsKey
       Tags:
         - Key: Project
           Value: FeedbackLens
@@ -329,7 +366,7 @@ Resources:
     Properties:
       TopicName: !Sub "${AWS::StackName}-cost-alerts"
       DisplayName: Feedback Lens Cost Alerts
-      KmsMasterKeyId: alias/aws/sns
+      KmsMasterKeyId: !Ref AlertsKmsKey
       Tags:
         - Key: Project
           Value: FeedbackLens
