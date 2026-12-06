@@ -273,6 +273,53 @@ Resources:
           ]
         }
 
+  AlertsKmsKey:
+    Type: AWS::KMS::Key
+    Properties:
+      Description: !Sub "KMS key for ${AWS::StackName} SNS alert topics"
+      EnableKeyRotation: true
+      KeyPolicy:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: AllowAccountRoot
+            Effect: Allow
+            Principal:
+              AWS: !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:root"
+            Action: "kms:*"
+            Resource: "*"
+          - Sid: AllowCloudWatchAlarms
+            Effect: Allow
+            Principal:
+              Service: cloudwatch.amazonaws.com
+            Action:
+              - kms:Decrypt
+              - kms:GenerateDataKey*
+            Resource: "*"
+            Condition:
+              StringEquals:
+                "aws:SourceAccount": !Ref AWS::AccountId
+          - Sid: AllowBudgets
+            Effect: Allow
+            Principal:
+              Service: budgets.amazonaws.com
+            Action:
+              - kms:Decrypt
+              - kms:GenerateDataKey*
+            Resource: "*"
+            Condition:
+              StringEquals:
+                "aws:SourceAccount": !Ref AWS::AccountId
+
+  OperationalAlertsTopic:
+    Type: AWS::SNS::Topic
+    Properties:
+      TopicName: !Sub "${AWS::StackName}-operational-alerts"
+      DisplayName: Feedback Lens Operational Alerts
+      KmsMasterKeyId: !Ref AlertsKmsKey
+      Tags:
+        - Key: Project
+          Value: FeedbackLens
+
   SentimentAnalysisAlarm:
     Type: AWS::CloudWatch::Alarm
     Properties:
@@ -288,6 +335,8 @@ Resources:
       Dimensions:
         - Name: FunctionName
           Value: !Ref AnalyzeCommentsFunction
+      AlarmActions:
+        - !Ref OperationalAlertsTopic
 
   ErrorRateAlarm:
     Type: AWS::CloudWatch::Alarm
@@ -304,6 +353,8 @@ Resources:
       Dimensions:
         - Name: FunctionName
           Value: !Ref AnalyzeCommentsFunction
+      AlarmActions:
+        - !Ref OperationalAlertsTopic
 
   # -------------------------------------------------------
   # 6. CloudWatch - Cost Budget and Alerts
@@ -315,6 +366,7 @@ Resources:
     Properties:
       TopicName: !Sub "${AWS::StackName}-cost-alerts"
       DisplayName: Feedback Lens Cost Alerts
+      KmsMasterKeyId: !Ref AlertsKmsKey
       Tags:
         - Key: Project
           Value: FeedbackLens
@@ -373,6 +425,8 @@ Resources:
           Value: FeedbackLens
       VersioningConfiguration:
         Status: Enabled
+      LoggingConfiguration:
+        LogFilePrefix: "access-logs/"
       BucketEncryption:
         ServerSideEncryptionConfiguration:
           - ServerSideEncryptionByDefault:
@@ -382,6 +436,36 @@ Resources:
         BlockPublicPolicy: true
         IgnorePublicAcls: true
         RestrictPublicBuckets: true
+
+  ResultsBucketPolicy:
+    Type: AWS::S3::BucketPolicy
+    Condition: CreateResultsBucket
+    Properties:
+      Bucket: !Ref ResultsBucket
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: AllowS3ServerAccessLogs
+            Effect: Allow
+            Principal:
+              Service: logging.s3.amazonaws.com
+            Action: "s3:PutObject"
+            Resource: !Sub "${ResultsBucket.Arn}/access-logs/*"
+            Condition:
+              ArnLike:
+                "aws:SourceArn": !GetAtt ResultsBucket.Arn
+              StringEquals:
+                "aws:SourceAccount": !Ref AWS::AccountId
+          - Sid: DenyInsecureTransport
+            Effect: Deny
+            Principal: "*"
+            Action: "s3:*"
+            Resource:
+              - !GetAtt ResultsBucket.Arn
+              - !Sub "${ResultsBucket.Arn}/*"
+            Condition:
+              Bool:
+                "aws:SecureTransport": false
 
 
   # -------------------------------------------------------
