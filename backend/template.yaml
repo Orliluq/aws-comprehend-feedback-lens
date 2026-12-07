@@ -385,7 +385,7 @@ Resources:
         BudgetName: !Sub "${AWS::StackName}-monthly-budget"
         BudgetType: COST
         BudgetLimit:
-          Amount: "100"
+          Amount: "5"
           Unit: USD
         CostFilters:
           Service:
