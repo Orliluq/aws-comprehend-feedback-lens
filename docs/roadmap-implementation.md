@@ -36,7 +36,7 @@ Las métricas y dashboards se crean automáticamente con el despliegue de SAM.
 ### Implementación
 
 - **AWS Budget** mensual con:
-  - Límite configurable ($100 USD por defecto)
+  - Límite configurable ($5 USD por defecto)
   - Filtrado por servicios: Comprehend, Lambda, API Gateway, Cognito
   - 3 tipos de alertas:
     - 80% del presupuesto (actual)
